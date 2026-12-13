@@ -32,3 +32,6 @@ web/*
 # 報告修訂用嘅參考文字檔
 _pdf_txt/
 _tmp_shot*/
+
+# AI 記錄截圖（報告內嵌，唔使入 repo）
+ai_record_*.png
