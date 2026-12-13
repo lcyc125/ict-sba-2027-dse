@@ -5,14 +5,20 @@ import os
 import sys
 
 
-pygame.init()
 
 
-# 視窗大小
+pygame.init() # 初始功能
+
+
+
+
+# window size
 screen_width = 720
 screen_height = 480
 screen = pygame.display.set_mode((screen_width, screen_height))
 fps = pygame.time.Clock()
+
+
 
 
 # font
@@ -22,12 +28,15 @@ bg_font = pygame.font.Font(None, 250)
 titleFont = pygame.font.Font(None, 32)
 
 
-# 載入圖片同音效
+
+
+# load resources
 # （打包成 exe 時，資源檔會解壓到臨時資料夾，用 sys._MEIPASS 搵返）
 if getattr(sys, 'frozen', False):
     BASE = sys._MEIPASS
 else:
     BASE = os.path.dirname(os.path.abspath(__file__))
+
 
 apple_img = pygame.image.load(os.path.join(BASE, "apple.png"))
 apple_img = pygame.transform.scale(apple_img, (20, 20))
@@ -39,7 +48,11 @@ background = pygame.image.load(os.path.join(BASE, "background.png"))
 background = pygame.transform.scale(background, (screen_width, screen_height))
 
 
-# 冒泡排序
+
+
+# 插入排序
+
+
 
 
 def save_score(name, score):
@@ -51,18 +64,31 @@ def save_score(name, score):
        data = []
 
 
+
+
    data.append({"name": name, "score": score})
 
 
+
+
    n = len(data)
-   for i in range(n):
-       for j in range(0, n - i - 1):
-           if data[j]["score"] < data[j + 1]["score"]:
-               data[j], data[j + 1] = data[j + 1], data[j]
+   for i in range(1, n):
+       key = data[i]
+       j = i - 1
+       while j >= 0 and data[j]["score"] < key["score"]:
+           data[j + 1] = data[j]
+           j = j - 1
+       data[j + 1] = key
+
+
 
 
    with open(file_path, "w") as f:
-       json.dump(data[:10], f)
+       json.dump(data[:10], f)   # 只儲存前 10 名
+
+
+
+
 
 
 
@@ -70,18 +96,24 @@ def save_score(name, score):
 def load_leaderboard():
    if os.path.exists("leaderboard.json"):
        with open("leaderboard.json", "r") as f:
-           return json.load(f)
-   return []
+           return json.load(f)   # 轉換成 Python 數據
+   return []   # 檔案不存在就回傳空陣列
+
+
 
 
 # 有效性檢驗
 
 
-def start_panel(game_state, player_name, running):
+
+
+def start_panel(game_state, player_name, speed, running):
    screen.fill((0, 0, 0))
-   screen.blit(qr_img, (10, 10))   # 左上角顯示意見問卷 QR code
+   screen.blit(qr_img, (10, 10))
    title = titleFont.render("Snake Game", True, (0, 255, 0))
    screen.blit(title, (screen_width // 2 - title.get_width() // 2, 100))
+
+
 
 
    input_box = pygame.Rect(260, 220, 200, 32)
@@ -90,14 +122,24 @@ def start_panel(game_state, player_name, running):
    screen.blit(name_text, (input_box.x + 5, input_box.y + 4))
 
 
+
+
    hint_text = font.render("Enter your name (max 8 chars):", True, (255, 255, 255))
    screen.blit(hint_text, (screen_width // 2 - hint_text.get_width() // 2, 180))
+
+   # 速度
+   speed_text = font.render("Speed: " + str(speed) + " (UP / DOWN)", True, (255, 255, 255))
+   screen.blit(speed_text, (screen_width // 2 - speed_text.get_width() // 2, 270))
+
+
 
 
    btn_rect = pygame.Rect(310, 300, 100, 40)
    pygame.draw.rect(screen, (0, 255, 0), btn_rect)
    btn_text = font.render("Start", True, (0, 0, 0))
    screen.blit(btn_text, (btn_rect.x + 20, btn_rect.y + 8))
+
+
 
 
    for event in pygame.event.get():
@@ -108,17 +150,27 @@ def start_panel(game_state, player_name, running):
                running = False
            elif event.key == pygame.K_BACKSPACE:
                player_name = player_name[:-1]
-           elif (event.key == pygame.K_RETURN or event.key == pygame.K_KP_ENTER) and len(player_name) > 0:
+           elif (event.key == pygame.K_RETURN or event.key == pygame.K_KP_ENTER) and len(player_name.strip()) > 0:
                game_state = 'play'
+           elif event.key == pygame.K_UP and speed < 60:
+               speed += 10
+           elif event.key == pygame.K_DOWN and speed > 10:
+               speed -= 10
            elif len(player_name) < 8:
                player_name += event.unicode
        elif event.type == pygame.MOUSEBUTTONDOWN:
-           if btn_rect.collidepoint(event.pos) and len(player_name) > 0:
+           if btn_rect.x <= event.pos[0] <= btn_rect.x + btn_rect.width and btn_rect.y <= event.pos[1] <= btn_rect.y + btn_rect.height and len(player_name.strip()) > 0:
                game_state = 'play'
 
 
+
+
    pygame.display.flip()
-   return game_state, player_name, running
+   return game_state, player_name, speed, running
+
+
+
+
 
 
 
@@ -135,21 +187,30 @@ def reset_game():
 
 
 
+
+
+
+
 # 初始化
 reset_game()
 game_state = "start"
 player_name = ""
+speed = 30
 running = True
+
+
 
 
 # 主迴圈
 while running:
    if game_state == "start":
-       game_state, player_name, running = start_panel(game_state, player_name, running)
+       game_state, player_name, speed, running = start_panel(game_state, player_name, speed, running)
        if game_state == "play":
            reset_game()
        fps.tick(30)
        continue
+
+
 
 
    elif game_state == "leaderboard":
@@ -158,14 +219,21 @@ while running:
        screen.blit(lb_title, (screen_width // 2 - lb_title.get_width() // 2, 50))
 
 
+
+
        records = load_leaderboard()
-       for i, rec in enumerate(records):
+       for i in range(len(records)):
+           rec = records[i]
            rec_txt = small_font.render(f"{i + 1}. {rec['name']} - {rec['score']}", True, (255, 255, 255))
            screen.blit(rec_txt, (280, 100 + i * 30))
 
 
+
+
        hint = small_font.render("Press ESC to Menu", True, (255, 255, 255))
        screen.blit(hint, (screen_width // 2 - hint.get_width() // 2, 420))
+
+
 
 
        for event in pygame.event.get():
@@ -175,12 +243,18 @@ while running:
                game_state = "start"
 
 
+
+
        pygame.display.flip()
        fps.tick(30)
        continue
 
 
+
+
    screen.blit(background, (0, 0))
+
+
 
 
    # 巢式
@@ -207,15 +281,23 @@ while running:
                    change_to = 'DOWN'
 
 
+
+
    if game_state == "play":
        # 防 180 度反轉
-       if change_to == 'UP' and direction != 'DOWN': direction = 'UP'
-       if change_to == 'DOWN' and direction != 'UP': direction = 'DOWN'
-       if change_to == 'LEFT' and direction != 'RIGHT': direction = 'LEFT'
-       if change_to == 'RIGHT' and direction != 'LEFT': direction = 'RIGHT'
+       if change_to == 'UP' and direction != 'DOWN':
+           direction = 'UP'
+       if change_to == 'DOWN' and direction != 'UP':
+           direction = 'DOWN'
+       if change_to == 'LEFT' and direction != 'RIGHT':
+           direction = 'LEFT'
+       if change_to == 'RIGHT' and direction != 'LEFT':
+           direction = 'RIGHT'
 
 
-       # 移動蛇頭
+
+
+       # 根據方向移動蛇頭
        if direction == 'UP':
            snake_head[1] -= 10
        elif direction == 'DOWN':
@@ -226,13 +308,19 @@ while running:
            snake_head[0] += 10
 
 
-       # 頭加尾刪
+
+
+       # 將移動後頭部的新座標
        snake_body.insert(0, list(snake_head))
 
 
-       # 边界
+
+
+       # 邊界
        if snake_head[0] > 710 or snake_head[0] < 0 or snake_head[1] > 470 or snake_head[1] < 0:
            game_state = "end"
+
+
 
 
            # 蛇身碰撞
@@ -241,54 +329,73 @@ while running:
                game_state = "end"
 
 
+
+
        # 吃到食物
-       if abs(snake_head[0] - apple_x) <= 10 and abs(snake_head[1] - apple_y) <= 10:   # 距離一格內都算食到
+       if abs(snake_head[0] - apple_x) <= 10 and abs(snake_head[1] - apple_y) <= 10:
            score += 10
            point_sound.play()
            apple_x, apple_y = random.randrange(0, 710, 10), random.randrange(0, 470, 10)
        else:
-           snake_body.pop()
+           snake_body.pop()   # 移除陣列尾元素
 
 
-   # 繪圖
-   # 背景大分數
+
+
    bg_text = bg_font.render(f"{score:02}", True, (50, 50, 50))
    screen.blit(bg_text, ((screen_width - bg_text.get_width()) // 2, 120))
 
 
+
+
+   # 繪畫食物
    if apple_img:
        screen.blit(apple_img, (apple_x - 5, apple_y - 5))
    else:
        pygame.draw.rect(screen, (0, 255, 0), (apple_x, apple_y, 10, 10))
 
 
+
+
    for block in snake_body:
-       screen.blit(worm_img, (block[0], block[1]))   # 蛇身（蚯蚓貼圖，頭身一樣）
+       screen.blit(worm_img, (block[0], block[1]))   
 
 
+
+       # 防重複儲存
    if game_state == "end":
-       # 防止重複儲存
        if not scored_saved:
            save_score(player_name, score)
            scored_saved = True
+
+
 
 
        gameover_title = titleFont.render("Game Over!", True, (255, 0, 0))
        screen.blit(gameover_title, (screen_width // 2 - gameover_title.get_width() // 2, 120))
 
 
+
+
        score_text = font.render(f"Score: {score}", True, (255, 255, 255))
        screen.blit(score_text, (screen_width // 2 - score_text.get_width() // 2, 180))
 
 
+
+
        msgs = ["Press SPACE to Restart", "Press L for Leaderboard", "Press ESC for Menu"]
-       for i, m in enumerate(msgs):
+       for i in range(len(msgs)):
+           m = msgs[i]
            txt = font.render(m, True, (255, 255, 255))
            screen.blit(txt, (screen_width // 2 - txt.get_width() // 2, 240 + i * 40))
 
 
+
+
    pygame.display.flip()
-   fps.tick(30)
+   fps.tick(speed)
+
+
 
 
 pygame.quit()
