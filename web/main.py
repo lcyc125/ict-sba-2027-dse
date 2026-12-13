@@ -41,7 +41,6 @@ titleFont = pygame.font.Font(None, 32)
 
 
 # load resources
-# （打包成 exe 時，資源檔會解壓到臨時資料夾，用 sys._MEIPASS 搵返）
 if getattr(sys, 'frozen', False):
     BASE = sys._MEIPASS
 else:
