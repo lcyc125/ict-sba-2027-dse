@@ -67,8 +67,11 @@ background = pygame.transform.scale(background, (screen_width, screen_height))
 def save_score(name, score):
    file_path = "leaderboard.json"
    if os.path.exists(file_path):
-       with open(file_path, "r") as f:
-           data = json.load(f)
+       try:
+           with open(file_path, "r") as f:
+               data = json.load(f)
+       except:
+           data = []
    else:
        data = []
 
@@ -104,8 +107,11 @@ def save_score(name, score):
 
 def load_leaderboard():
    if os.path.exists("leaderboard.json"):
-       with open("leaderboard.json", "r") as f:
-           return json.load(f)   # 轉換成 Python 數據
+       try:
+           with open("leaderboard.json", "r") as f:
+               return json.load(f)   # 轉換成 Python 數據
+       except:
+           return []   # 檔案內容有問題就回傳空陣列
    return []   # 檔案不存在就回傳空陣列
 
 
